@@ -20,7 +20,7 @@ except ImportError:
 
 SUPABASE_URL = os.getenv("SUPABASE_URL", "")
 SUPABASE_KEY = os.getenv("SUPABASE_KEY", os.getenv("SUPABASE_ANON_KEY", ""))
-AUTH_REDIRECTED_URL = os.getenv("AUTH_REDIRECTED_URL", "http://localhost:8501")
+AUTH_REDIRECTED_URL = os.getenv("AUTH_REDIRECTED_URL", "https://atsscorer-rqq4g8jbt84njfoqwpdgfx.streamlit.app")
 
 _client: Optional[Any] = None
 

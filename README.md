@@ -9,8 +9,11 @@
   <img src="https://img.shields.io/badge/ReportLab-PDF%20Generation-red?style=for-the-badge" alt="ReportLab" />
   <img src="https://img.shields.io/badge/Supabase-Auth%20%26%20DB-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white" alt="Supabase" />
   <img src="https://img.shields.io/badge/Groq-LLM%20Inference-F55036?style=for-the-badge" alt="Groq" />
+  <a href="https://atsscorer-rqq4g8jbt84njfoqwpdgfx.streamlit.app/"><img src="https://img.shields.io/badge/Streamlit-Live%20Demo-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white" alt="Live Demo" /></a>
   <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="License" />
 </p>
+
+> 🌐 **Live Demo Application**: [https://atsscorer-rqq4g8jbt84njfoqwpdgfx.streamlit.app](https://atsscorer-rqq4g8jbt84njfoqwpdgfx.streamlit.app)
 
 An enterprise-grade, AI-driven **Applicant Tracking System (ATS) Resume Scorer, Optimizer, and Resume Builder**. This application empowers job seekers and recruiters to evaluate resumes against target job descriptions using Natural Language Processing (NLP), semantic embeddings, and LLM-powered recommendations, and generate 100% ATS-compliant resumes in seconds.
 
@@ -293,7 +296,8 @@ uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload
 ```bash
 streamlit run frontend/app.py --server.port 8501
 ```
-- Web Application: [http://localhost:8501](http://localhost:8501)
+- Web Application (Local): [http://localhost:8501](http://localhost:8501)
+- Web Application (Live): [https://atsscorer-rqq4g8jbt84njfoqwpdgfx.streamlit.app](https://atsscorer-rqq4g8jbt84njfoqwpdgfx.streamlit.app)
 
 ---
 

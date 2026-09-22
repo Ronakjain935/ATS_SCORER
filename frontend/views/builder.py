@@ -88,15 +88,63 @@ def _set_sample_data():
     st.session_state.pop("builder_text", None)
 
 
+def _apply_tailored_job(job: Dict[str, Any]):
+    """Populates builder inputs with target job keywords and tailored summary."""
+    base = SAMPLE_PROFILE.copy()
+    for k in base:
+        if f"rb_{k}" in st.session_state and st.session_state[f"rb_{k}"]:
+            base[k] = st.session_state[f"rb_{k}"]
+
+    # Override target title and tailored summary
+    base["target_title"] = job.get("title", base.get("target_title"))
+    if job.get("tailored_summary"):
+        base["summary"] = job["tailored_summary"]
+
+    # Merge matched skills and high priority missing skills
+    matched = job.get("matched_skills", [])
+    missing = job.get("missing_skills", [])
+    combined_skills = matched + missing[:5]
+    if combined_skills:
+        base["skills_languages"] = ", ".join(combined_skills[:6])
+        if len(combined_skills) > 6:
+            base["skills_frameworks"] = ", ".join(combined_skills[6:12])
+        tools = job.get("typical_tools", [])
+        if tools:
+            base["skills_tools"] = ", ".join(tools)
+
+    # Injected suggested bullet points
+    suggested_bullets = job.get("suggested_bullets", [])
+    if suggested_bullets:
+        bullet_lines = "\n".join(f"• {b}" if not b.startswith("•") else b for b in suggested_bullets)
+        base["exp_bullets_1"] = bullet_lines
+
+    for k, v in base.items():
+        st.session_state[f"rb_{k}"] = v
+
+    st.session_state["rb_num_exp"] = 2
+    st.session_state["rb_num_proj"] = 2
+    st.session_state.pop("builder_pdf_bytes", None)
+    st.session_state.pop("builder_text", None)
+
+
 def _clear_data():
     keys_to_clear = [k for k in st.session_state if k.startswith("rb_")]
     for k in keys_to_clear:
         del st.session_state[k]
     st.session_state.pop("builder_pdf_bytes", None)
     st.session_state.pop("builder_text", None)
+    st.session_state.pop("tailor_for_job", None)
+    st.session_state.pop("tailor_applied_for", None)
 
 
 def render() -> None:
+    # Auto-apply tailored job if incoming from recommended jobs
+    tailored_job = st.session_state.get("tailor_for_job")
+    if tailored_job:
+        role_id = tailored_job.get("role_id")
+        if st.session_state.get("tailor_applied_for") != role_id:
+            _apply_tailored_job(tailored_job)
+            st.session_state["tailor_applied_for"] = role_id
     st.markdown("""
     <div style="margin-bottom: 2rem;">
         <div class="hero-badge"><span class="pulse-dot"></span> ATS RESUME ARCHITECT</div>
@@ -117,6 +165,34 @@ def render() -> None:
         </div>
     </div>
     """, unsafe_allow_html=True)
+
+    if tailored_job:
+        match_val = tailored_job.get('match_percentage', 0.0)
+        st.markdown(f"""
+        <div style="background: linear-gradient(135deg, rgba(99, 102, 241, 0.15) 0%, rgba(168, 85, 247, 0.15) 100%); border: 1px solid rgba(168, 85, 247, 0.4); border-radius: 14px; padding: 14px 18px; margin-bottom: 16px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                <div>
+                    <span style="background: #6366F1; color: white; padding: 2px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase;">Job Match Mode</span>
+                    <span style="color: #FFFFFF; font-size: 1.15rem; font-weight: 700; margin-left: 8px;">Targeting: {tailored_job.get('title')}</span>
+                    <span style="color: #34D399; font-size: 0.88rem; font-weight: 600; margin-left: 6px;">({match_val}% Baseline Match)</span>
+                    <div style="color: #94A3B8; font-size: 0.82rem; margin-top: 4px;">Form pre-aligned with target competencies, high-impact keywords, and ATS action verbs.</div>
+                </div>
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+        col_t1, col_t2 = st.columns([1, 1])
+        with col_t1:
+            if st.button("✨ Re-Apply Role Blueprint & Keywords", use_container_width=True, key="btn_reapply_blueprint"):
+                _apply_tailored_job(tailored_job)
+                st.success("Re-applied tailored blueprint!")
+                st.rerun()
+        with col_t2:
+            if st.button("↩️ Reset to Standard Blank / Sample", use_container_width=True, key="btn_exit_tailoring"):
+                st.session_state.pop("tailor_for_job", None)
+                st.session_state.pop("tailor_applied_for", None)
+                _clear_data()
+                st.rerun()
+        st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
 
     # Top Control Bar
     col_c1, col_c2, col_c3 = st.columns([2, 1.2, 1.8])

@@ -1,11 +1,15 @@
 import spacy
-from sentence_transformers import SentenceTransformer
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
+try:
+    from sentence_transformers import SentenceTransformer
+except ImportError:
+    SentenceTransformer = Any
 from backend.models.schemas import IssueDetail
 from backend.services.groq_parser import parse_resume, parse_job_description
 from backend.services.jd_matcher import compare_resume_with_jd
 from backend.services.feedback_engine import analyze_issues, generate_issues_summary
 from backend.services.ats_scorer import calculate_overall_score, validate_skills_with_projects
+from backend.services.job_matcher import match_candidate_to_jobs, analyze_candidate_skill_gap
 
 
 def analyze_full_resume(
@@ -115,6 +119,9 @@ def analyze_full_resume(
         "validation_pct":  val_pct,
     }
 
+    recommended_jobs = match_candidate_to_jobs(skills)
+    skills_gap_analysis = analyze_candidate_skill_gap(skills)
+
     return {
         "ATS_score":          scores['overall_score'],
         "ats_score":          scores['overall_score'],
@@ -151,6 +158,8 @@ def analyze_full_resume(
         "interpretation":    scores.get('overall_interpretation', ''),
         "skill_validation_details": skill_validation_details,
         "experience_months": experience_months,
+        "skills_gap_analysis": skills_gap_analysis,
+        "recommended_jobs": recommended_jobs,
     }
 
 

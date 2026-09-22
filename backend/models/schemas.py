@@ -51,3 +51,5 @@ class AnalysisResponse(BaseModel):
     jd_comparison: Optional[JDComparison] = None
     warnings: List[str] = []
     interpretation: str = ""
+    skills_gap_analysis: Optional[Dict[str, Any]] = None
+    recommended_jobs: Optional[List[Dict[str, Any]]] = None

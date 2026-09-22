@@ -107,10 +107,6 @@ def main():
             st.session_state.current_view = "history"
             st.rerun()
 
-        if st.button("📚 ATS Guide & Tips", use_container_width=True, key="btn_nav_resources",
-                     type="primary" if cur_view == "resources" else "secondary"):
-            st.session_state.current_view = "resources"
-            st.rerun()
 
         st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
         st.markdown("<hr style='border-color: rgba(255,255,255,0.08); margin: 8px 0 16px 0;'>", unsafe_allow_html=True)
@@ -231,9 +227,7 @@ def main():
     elif cur_view == 'history':
         from frontend.views import history
         history.render()
-    elif cur_view == 'resources':
-        from frontend.views import resources
-        resources.render()
+
     else:
         st.session_state.current_view = 'landing'
         from frontend.views import landing

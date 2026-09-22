@@ -3,7 +3,10 @@ import logging
 from typing import List, Dict, Optional, Tuple, Any, Set, Union
 import numpy as np
 import spacy
-from sentence_transformers import SentenceTransformer
+try:
+    from sentence_transformers import SentenceTransformer
+except ImportError:
+    SentenceTransformer = Any
 from rapidfuzz import fuzz
 
 from backend.utils.matching import (
@@ -68,8 +71,10 @@ def calculate_semantic_similarity(
             jd_embeddings = embedder.encode(jd_chunks, show_progress_bar=False, normalize_embeddings=True)
 
             # Average pooled vectors
-            vec_resume = np.mean(resume_embeddings, axis=0)
-            vec_jd = np.mean(jd_embeddings, axis=0)
+            arr_resume = np.asarray(resume_embeddings, dtype=float)
+            arr_jd = np.asarray(jd_embeddings, dtype=float)
+            vec_resume = arr_resume.mean(axis=0)
+            vec_jd = arr_jd.mean(axis=0)
 
             norm_resume = np.linalg.norm(vec_resume)
             norm_jd = np.linalg.norm(vec_jd)
@@ -148,8 +153,8 @@ def identify_missing_keywords(
         return []
 
     if matched_keywords is not None:
-        matched_set = {str(m).strip().lower() for m in matched_keywords if m}
-        missing = [k for k in jd_keywords if k and str(k).strip().lower() not in matched_set]
+        matched_set = {m.strip().lower() for m in matched_keywords if m}
+        missing = [k for k in jd_keywords if k and k.strip().lower() not in matched_set]
     elif resume_keywords_or_text is not None:
         result = fuzzy_match_keywords(
             pool_a=resume_keywords_or_text,
@@ -247,7 +252,7 @@ def analyze_skills_gap(
         nlp = jd_preferred_or_nlp
         jd_skills = set()
 
-        if nlp is not None:
+        if callable(nlp):
             try:
                 doc = nlp(jd_text[:5000])
                 for ent in doc.ents:
@@ -497,15 +502,15 @@ def match_job_description(
         jd_text = jd_data.get("raw_text") or jd_data.get("text") or ""
 
         # 2. Extract keywords and skills
-        resume_skills = [str(s).strip() for s in resume_data.get("skills", []) if s and isinstance(s, str)]
-        resume_keywords = [str(k).strip() for k in resume_data.get("keywords", []) if k and isinstance(k, str)]
+        resume_skills = [s.strip() for s in resume_data.get("skills", []) if isinstance(s, str) and s.strip()]
+        resume_keywords = [k.strip() for k in resume_data.get("keywords", []) if isinstance(k, str) and k.strip()]
 
         # Combine all resume textual keyword pool
         resume_pool: List[str] = list(dict.fromkeys(resume_skills + resume_keywords))
 
-        jd_keywords = [str(k).strip() for k in jd_data.get("keywords", []) if k and isinstance(k, str)]
-        jd_required = [str(k).strip() for k in jd_data.get("required_skills", []) if k and isinstance(k, str)]
-        jd_preferred = [str(k).strip() for k in jd_data.get("preferred_skills", []) if k and isinstance(k, str)]
+        jd_keywords = [k.strip() for k in jd_data.get("keywords", []) if isinstance(k, str) and k.strip()]
+        jd_required = [k.strip() for k in jd_data.get("required_skills", []) if isinstance(k, str) and k.strip()]
+        jd_preferred = [k.strip() for k in jd_data.get("preferred_skills", []) if isinstance(k, str) and k.strip()]
 
         # Combine all JD keywords to match
         all_jd_keywords = list(dict.fromkeys(jd_keywords + jd_required + jd_preferred))

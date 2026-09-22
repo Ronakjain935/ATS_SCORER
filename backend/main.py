@@ -74,6 +74,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "https://resume-ats-system-18ai.vercel.app",
+        "https://atsscorer-rqq4g8jbt84njfoqwpdgfx.streamlit.app",
         *ALLOWED_ORIGINS
     ],
     allow_credentials=True,

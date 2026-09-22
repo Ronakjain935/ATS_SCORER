@@ -3,6 +3,7 @@ from typing import Any, Dict
 import streamlit as st
 
 from frontend.components.score_display import display_overall_score, display_score_breakdown
+from frontend.components.job_recommendations import display_job_recommendations_and_gap
 from frontend.components.strengths_issues import display_strengths, display_critical_issues
 from frontend.components.skill_validation import display_skill_validation
 from frontend.components.jd_comparison import display_jd_comparison
@@ -23,6 +24,9 @@ def display_results_dashboard(analysis: Dict[str, Any]) -> None:
     st.markdown("---")
 
     display_score_breakdown(analysis)
+    st.markdown("---")
+
+    display_job_recommendations_and_gap(analysis)
     st.markdown("---")
 
     display_strengths(analysis.get("strengths") or [])

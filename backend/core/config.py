@@ -24,6 +24,7 @@ ALLOWED_ORIGINS=[
     "http://127.0.0.1:5173",
     "http://localhost:8501", # Streamlit local
     "http://127.0.0.1:8501",
+    "https://atsscorer-rqq4g8jbt84njfoqwpdgfx.streamlit.app",
 ]
 # file 
 MAX_FILE_SIZE_MB=5

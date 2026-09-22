@@ -109,7 +109,9 @@ async def analyze_resume(
         matched_keywords=result.get('matched_keywords', []),
         skills=list(result.get('skills', [])[:20]),
         jd_comparison=jd_comparison_result,
-        interpretation=result.get('interpretation', '')
+        interpretation=result.get('interpretation', ''),
+        skills_gap_analysis=result.get('skills_gap_analysis'),
+        recommended_jobs=result.get('recommended_jobs'),
     )
 
 

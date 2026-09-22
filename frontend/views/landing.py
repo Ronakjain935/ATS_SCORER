@@ -144,15 +144,6 @@ def render():
             font-weight: 700;
             margin-bottom: 12px;
         }
-        .footer-cta {
-            background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 50%, #9333EA 100%);
-            border-radius: 20px;
-            padding: 3rem 2rem;
-            text-align: center;
-            color: white;
-            box-shadow: 0 16px 36px rgba(79, 70, 229, 0.35);
-            margin-top: 3rem;
-        }
     </style>
     """, unsafe_allow_html=True)
 
@@ -276,17 +267,17 @@ def render():
     with p5:
         st.markdown("""
         <div class="glass-card">
-            <div class="card-icon">🛡️</div>
-            <div class="card-heading">5. ATS Compatibility (15%)</div>
-            <div class="card-desc">Checks file encodings, font safety, layout hygiene, and absence of problematic tables or text boxes.</div>
+            <div class="card-icon">🧩</div>
+            <div class="card-heading">5. Skill Gap & Missing Skills</div>
+            <div class="card-desc">Identifies what critical industry skills are remaining and generates targeted learning action items to boost callbacks.</div>
         </div>
         """, unsafe_allow_html=True)
     with p6:
         st.markdown("""
         <div class="glass-card">
-            <div class="card-icon">📑</div>
-            <div class="card-heading">Executive PDF Export</div>
-            <div class="card-desc">Download a comprehensive PDF audit report detailing strengths, critical issues, and exact fix instructions.</div>
+            <div class="card-icon">💼</div>
+            <div class="card-heading">6. Skill-Based Job Matching</div>
+            <div class="card-desc">Matches your profile against top engineering roles with match % and one-click role-tailored resume generation.</div>
         </div>
         """, unsafe_allow_html=True)
 
@@ -325,17 +316,28 @@ def render():
 
     # 6. Bottom Call to Action
     st.markdown("""
-    <div class="footer-cta">
-        <h2 style="color: white; font-family: 'Outfit', sans-serif; font-size: 2.2rem; margin-bottom: 0.75rem;">
+    <div style="background: linear-gradient(135deg, #1E1B4B 0%, #312E81 50%, #4338CA 100%);
+                border: 1px solid rgba(255, 255, 255, 0.15);
+                border-radius: 24px;
+                padding: 3.5rem 2rem 3rem 2rem;
+                text-align: center;
+                box-shadow: 0 20px 40px -10px rgba(49, 46, 129, 0.35);
+                margin: 3.5rem 0 2rem 0;
+                position: relative;
+                overflow: hidden;">
+        <div style="display: inline-flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.15); border: 1px solid rgba(255, 255, 255, 0.3); color: #FFFFFF; padding: 6px 18px; border-radius: 9999px; font-size: 0.82rem; font-weight: 700; letter-spacing: 0.05em; margin-bottom: 1.2rem; text-transform: uppercase;">
+            ⚡ 100% Free & Privacy-First
+        </div>
+        <h2 style="color: #FFFFFF; font-family: 'Outfit', sans-serif; font-size: 2.4rem; font-weight: 800; margin-bottom: 0.85rem; letter-spacing: -0.02em;">
             Ready To Beat The ATS Bots?
         </h2>
-        <p style="color: #E0E7FF; font-size: 1.05rem; max-width: 550px; margin: 0 auto 1.75rem auto;">
+        <p style="color: #E0E7FF; font-size: 1.08rem; max-width: 580px; margin: 0 auto; line-height: 1.6;">
             Join thousands of job seekers optimizing their resumes for top tech, finance, and business roles.
         </p>
     </div>
     """, unsafe_allow_html=True)
 
-    b_col1, b_col2, b_col3 = st.columns([1, 2, 1])
+    b_col1, b_col2, b_col3 = st.columns([1, 1.8, 1])
     with b_col2:
         if st.button("⚡ Start Free Resume Scoring Now", use_container_width=True, type="primary", key="btn_footer_start"):
             st.session_state.current_view = "scorer"

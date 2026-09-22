@@ -1,2 +1,7 @@
 [tool.pyrefly]
 search-paths = [".", "backend", "frontend"]
+site-package-path = [
+    "C:/Users/HP/AppData/Roaming/Python/Python313/site-packages",
+    "C:/ProgramData/anaconda3/Lib/site-packages"
+]
+untyped-import = "ignore"
