@@ -138,6 +138,8 @@ def _render_export_buttons(analysis: dict) -> None:
                 st.session_state["scorer_pdf_bytes"] = pdf_bytes
             except requests.RequestException as exc:
                 _show_backend_error(exc)
+            except Exception as exc:
+                st.error(f"PDF generation error: {exc}")
 
         if "scorer_pdf_bytes" in st.session_state:
             st.download_button(
@@ -231,6 +233,9 @@ def render() -> None:
             )
     except requests.RequestException as exc:
         _show_backend_error(exc)
+        return
+    except Exception as exc:
+        st.error(f"Analysis error: {exc}")
         return
 
     st.session_state["scorer_analysis"] = analysis

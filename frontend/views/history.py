@@ -78,6 +78,9 @@ def render() -> None:
     except requests.RequestException as exc:
         _show_backend_error(exc)
         return
+    except Exception as exc:
+        st.error(f"Could not load history: {exc}")
+        return
 
     if not history:
         st.markdown("""
@@ -138,4 +141,6 @@ def render() -> None:
                         st.success("Entry removed from history.")
                         st.rerun()
                     except requests.RequestException as exc:
-                        _show_backend_error(exc)
+                        _show_backend_error(exc)
+                    except Exception as exc:
+                        st.error(f"Could not delete: {exc}")

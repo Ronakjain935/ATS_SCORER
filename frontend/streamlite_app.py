@@ -67,11 +67,8 @@ def main():
     # Sync secrets to environment variables (for Streamlit Cloud deployments)
     backend_manager.sync_secrets_to_env()
 
-    # Check backend connectivity with fast check
-    backend_online = backend_manager.is_backend_online(timeout=1.5)
-    if not backend_online and "backend_auto_started" not in st.session_state:
-        st.session_state.backend_auto_started = True
-        backend_online = backend_manager.ensure_backend_running(auto_start=True, wait_seconds=5)
+    # Fast non-blocking engine status detection (<1ms)
+    engine_status = backend_manager.get_engine_status()
 
     # Sidebar
     with st.sidebar:
@@ -111,30 +108,15 @@ def main():
         st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
         st.markdown("<hr style='border-color: rgba(255,255,255,0.08); margin: 8px 0 16px 0;'>", unsafe_allow_html=True)
 
-        if backend_online:
-            st.markdown("""
-            <div style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 12px; padding: 10px 14px; margin-bottom: 8px;">
-                <div style="display: flex; align-items: center; gap: 8px;">
-                    <div class="pulse-dot"></div>
-                    <span style="color: #34D399; font-size: 0.84rem; font-weight: 600;">Neural Engine Online</span>
-                </div>
-                <div style="color: #94A3B8; font-size: 0.72rem; margin-top: 4px; padding-left: 14px;">spaCy + SentenceTransformers ready</div>
+        st.markdown(f"""
+        <div style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 12px; padding: 10px 14px; margin-bottom: 8px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <div class="pulse-dot"></div>
+                <span style="color: #34D399; font-size: 0.84rem; font-weight: 600;">{engine_status['title']}</span>
             </div>
-            """, unsafe_allow_html=True)
-        else:
-            st.markdown("""
-            <div style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 12px; padding: 10px 14px; margin-bottom: 8px;">
-                <div style="color: #FBBF24; font-size: 0.84rem; font-weight: 600;">⚠️ Engine Offline</div>
-                <div style="color: #94A3B8; font-size: 0.72rem; margin-top: 4px;">Click button below to start backend process.</div>
-            </div>
-            """, unsafe_allow_html=True)
-            if st.button("🚀 Start Backend Engine", key="btn_start_backend", use_container_width=True):
-                with st.spinner("Starting backend AI engine... (takes ~10s)"):
-                    if backend_manager.ensure_backend_running(auto_start=True, wait_seconds=12):
-                        st.success("Backend started successfully!")
-                        st.rerun()
-                    else:
-                        st.error("Backend is still booting. Please wait a moment and click Rerun.")
+            <div style="color: #94A3B8; font-size: 0.72rem; margin-top: 4px; padding-left: 14px;">{engine_status['subtitle']}</div>
+        </div>
+        """, unsafe_allow_html=True)
 
         st.markdown("<hr style='border-color: rgba(255,255,255,0.08); margin: 12px 0 16px 0;'>", unsafe_allow_html=True)
         st.markdown("### 👤 Account")
