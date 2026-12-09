@@ -65,3 +65,8 @@ def mobile_file_uploader(
                     st.session_state.pop(state_key, None)
 
     return st.session_state.get(state_key)
+
+
+def clear_mobile_uploader(key: str = "mobile_resume_upload") -> None:
+    """Clears the stored file for a mobile_file_uploader instance."""
+    st.session_state.pop(f"_mobile_uploader_file_{key}", None)

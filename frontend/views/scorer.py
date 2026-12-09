@@ -6,7 +6,23 @@ import streamlit as st
 
 from frontend.services import api_client
 from frontend.components.dashboard import display_results_dashboard
-from frontend.components.mobile_uploader import mobile_file_uploader
+from frontend.components.mobile_uploader import clear_mobile_uploader, mobile_file_uploader
+
+
+def _clear_state_key(state_key: str) -> None:
+    st.session_state[state_key] = ""
+
+
+def _clear_all_scorer_state() -> None:
+    clear_mobile_uploader("resume_upload_mobile")
+    clear_mobile_uploader("jd_upload_mobile")
+    st.session_state.pop("scorer_injected_resume", None)
+    st.session_state.pop("scorer_analysis", None)
+    st.session_state.pop("scorer_pdf_bytes", None)
+    if "resume_pasted_text" in st.session_state:
+        st.session_state["resume_pasted_text"] = ""
+    if "jd_text" in st.session_state:
+        st.session_state["jd_text"] = ""
 
 
 def _read_jd(jd_file, jd_text: str) -> str:
@@ -102,6 +118,12 @@ def _render_upload_area(analysis_mode: str):
                         getvalue=lambda b=raw_bytes: b,
                     )
                     st.success(f"✅ Captured pasted resume ({len(pasted_resume.strip())} chars)")
+                    st.button(
+                        "🗑️ Clear Resume Text",
+                        key="btn_clear_pasted_resume",
+                        on_click=_clear_state_key,
+                        args=("resume_pasted_text",),
+                    )
             else:
                 uploaded = mobile_file_uploader(
                     title="Tap to select your resume",
@@ -115,6 +137,9 @@ def _render_upload_area(analysis_mode: str):
                     is_valid, err_msg, detected_type = validate_file(file_bytes, uploaded.name or "resume")
                     if not is_valid:
                         st.error(err_msg)
+                        if st.button("🔄 Clear & Try Another File", key="btn_clear_invalid_resume"):
+                            clear_mobile_uploader("resume_upload_mobile")
+                            st.rerun()
                     else:
                         ext_label = (detected_type or "file").upper()
                         st.success(f"✅ {uploaded.name} ({ext_label}, {len(file_bytes) / 1024:.1f} KB)")
@@ -153,6 +178,12 @@ def _render_upload_area(analysis_mode: str):
                 )
                 if jd_text:
                     st.success(f"✅ {len(jd_text)} characters")
+                    st.button(
+                        "🗑️ Clear JD Text",
+                        key="btn_clear_jd_text",
+                        on_click=_clear_state_key,
+                        args=("jd_text",),
+                    )
         else:
             st.markdown("### 📋 Job Description")
             st.info("Switch to 'Job Description Comparison' mode to enable JD matching.")
@@ -199,6 +230,14 @@ def _render_export_buttons(analysis: dict) -> None:
             key="download_summary",
         )
 
+    st.markdown("<div style='height: 8px;'></div>", unsafe_allow_html=True)
+    st.button(
+        "🗑️ Clear Results & Inputs",
+        use_container_width=True,
+        key="btn_clear_scorer_all",
+        on_click=_clear_all_scorer_state,
+    )
+
 
 def render() -> None:
     st.markdown("""
@@ -239,6 +278,7 @@ def render() -> None:
         # If we have a prior result in session, render it again.
         if st.session_state.get("scorer_analysis"):
             display_results_dashboard(st.session_state["scorer_analysis"])
+            _render_export_buttons(st.session_state["scorer_analysis"])
         return
 
     access_token = st.session_state.get("access_token")

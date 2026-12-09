@@ -167,7 +167,7 @@
         <div id="fileName" class="file-name"></div>
         <div id="fileSize" class="file-size"></div>
       </div>
-      <button id="clearBtn" class="clear-btn" type="button">✕ Remove</button>
+      <button id="clearBtn" class="clear-btn" type="button">✕ Clear</button>
     </div>
 
     <div id="statusMsg" class="status-msg"></div>
@@ -234,8 +234,8 @@
         dropArea.style.display = "flex";
         wrap.classList.remove("has-file");
         fileCard.classList.remove("visible");
-        clearStatus();
         if (notifyParent) {
+          clearStatus();
           setValue({ cleared: true, uid: Date.now() });
         }
         setHeight();
@@ -366,6 +366,8 @@
         if (args.max_bytes) maxBytes = Number(args.max_bytes);
         if (args.selected_name && args.selected_size) {
           showSelected(args.selected_name, Number(args.selected_size));
+        } else if (fileCard.classList.contains("visible")) {
+          resetView(false);
         }
         setHeight();
       });

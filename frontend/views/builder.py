@@ -169,13 +169,13 @@ def render() -> None:
     if tailored_job:
         match_val = tailored_job.get('match_percentage', 0.0)
         st.markdown(f"""
-        <div style="background: linear-gradient(135deg, rgba(99, 102, 241, 0.15) 0%, rgba(168, 85, 247, 0.15) 100%); border: 1px solid rgba(168, 85, 247, 0.4); border-radius: 14px; padding: 14px 18px; margin-bottom: 16px;">
+        <div style="background: linear-gradient(135deg, rgba(99, 102, 241, 0.12) 0%, rgba(168, 85, 247, 0.12) 100%); border: 1px solid rgba(99, 102, 241, 0.35); border-radius: 14px; padding: 14px 18px; margin-bottom: 16px;">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                 <div>
-                    <span style="background: #6366F1; color: white; padding: 2px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase;">Job Match Mode</span>
-                    <span style="color: #FFFFFF; font-size: 1.15rem; font-weight: 700; margin-left: 8px;">Targeting: {tailored_job.get('title')}</span>
-                    <span style="color: #34D399; font-size: 0.88rem; font-weight: 600; margin-left: 6px;">({match_val}% Baseline Match)</span>
-                    <div style="color: #94A3B8; font-size: 0.82rem; margin-top: 4px;">Form pre-aligned with target competencies, high-impact keywords, and ATS action verbs.</div>
+                    <span style="background: #4F46E5; color: #FFFFFF; padding: 2px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase;">Job Match Mode</span>
+                    <span style="color: #0F172A; font-size: 1.15rem; font-weight: 700; margin-left: 8px;">Targeting: {tailored_job.get('title')}</span>
+                    <span style="color: #047857; font-size: 0.88rem; font-weight: 700; margin-left: 6px;">({match_val}% Baseline Match)</span>
+                    <div style="color: #475569; font-size: 0.85rem; margin-top: 4px;">Form pre-aligned with target competencies, high-impact keywords, and ATS action verbs.</div>
                 </div>
             </div>
         </div>

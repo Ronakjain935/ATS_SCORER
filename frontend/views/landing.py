@@ -364,9 +364,9 @@ def render():
         <div style="display: inline-flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.15); border: 1px solid rgba(255, 255, 255, 0.3); color: #FFFFFF; padding: 6px 18px; border-radius: 9999px; font-size: 0.82rem; font-weight: 700; letter-spacing: 0.05em; margin-bottom: 1.2rem; text-transform: uppercase;">
             ⚡ 100% Free & Privacy-First
         </div>
-        <h2 style="color: #FFFFFF; font-family: 'Outfit', sans-serif; font-size: 2.4rem; font-weight: 800; margin-bottom: 0.85rem; letter-spacing: -0.02em;">
+        <div role="heading" aria-level="2" style="color: #FFFFFF !important; -webkit-text-fill-color: #FFFFFF !important; font-family: 'Outfit', sans-serif; font-size: clamp(1.65rem, 4vw, 2.4rem); font-weight: 800; margin-bottom: 0.85rem; letter-spacing: -0.02em;">
             Ready To Beat The ATS Bots?
-        </h2>
+        </div>
         <p style="color: #E0E7FF; font-size: 1.08rem; max-width: 580px; margin: 0 auto; line-height: 1.6;">
             Join thousands of job seekers optimizing their resumes for top tech, finance, and business roles.
         </p>

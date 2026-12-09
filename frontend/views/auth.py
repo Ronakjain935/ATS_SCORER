@@ -46,9 +46,9 @@ def _render_auth_styles() -> None:
             }
             .auth-badge {
                 display: inline-block;
-                background: rgba(99, 102, 241, 0.18);
-                border: 1px solid rgba(129, 140, 248, 0.35);
-                color: #C7D2FE;
+                background: rgba(99, 102, 241, 0.22);
+                border: 1px solid rgba(165, 180, 252, 0.4);
+                color: #E0E7FF !important;
                 padding: 4px 12px;
                 border-radius: 9999px;
                 font-size: 0.72rem;
@@ -61,15 +61,17 @@ def _render_auth_styles() -> None:
                 font-family: 'Outfit', sans-serif;
                 font-size: 2rem;
                 font-weight: 800;
-                color: #FFFFFF;
-                margin: 0 0 0.4rem 0;
+                color: #FFFFFF !important;
+                -webkit-text-fill-color: #FFFFFF !important;
+                margin: 0 0 0.5rem 0;
                 letter-spacing: -0.02em;
+                line-height: 1.2;
             }
             .auth-subtitle {
-                color: #CBD5E1;
-                font-size: 0.92rem;
+                color: #E2E8F0 !important;
+                font-size: 0.94rem;
                 margin: 0;
-                line-height: 1.5;
+                line-height: 1.55;
             }
             .verify-card {
                 background: linear-gradient(135deg, rgba(99, 102, 241, 0.07), rgba(16, 185, 129, 0.06));
@@ -227,7 +229,7 @@ def render_auth_page() -> None:
             """
             <div class="auth-hero">
                 <div class="auth-badge">🎯 ATS SCORER PRO</div>
-                <h1 class="auth-title">Welcome to ATS Resume Scorer</h1>
+                <div class="auth-title" role="heading" aria-level="1">Welcome to ATS Resume Scorer</div>
                 <p class="auth-subtitle">
                     Sign in or verify your email to unlock AI Resume Scoring,
                     Job Description Matching, Smart Resume Builder &amp; Audit History.
