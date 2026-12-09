@@ -73,12 +73,12 @@ def sync_secrets_to_env() -> None:
 
         for key, val in st.secrets.items():
             if isinstance(val, (str, int, float, bool)):
-                if key not in os.environ:
-                    os.environ[key] = str(val)
+                if not os.environ.get(key):
+                    os.environ[key] = str(val).strip()
             elif isinstance(val, dict):
                 for sub_k, sub_v in val.items():
-                    if isinstance(sub_v, (str, int, float, bool)) and sub_k not in os.environ:
-                        os.environ[sub_k] = str(sub_v)
+                    if isinstance(sub_v, (str, int, float, bool)) and not os.environ.get(sub_k):
+                        os.environ[sub_k] = str(sub_v).strip()
     except Exception:
         pass
 
