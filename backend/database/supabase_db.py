@@ -12,10 +12,18 @@ logger = logging.getLogger("ats_resume_scorer")
 
 
 def _get_supabase_config() -> tuple[str, str]:
-    url = (os.getenv("SUPABASE_URL", "") or _CFG_URL or "").strip().rstrip("/")
+    url = (
+        os.getenv("SUPABASE_URL", "")
+        or os.getenv("NEXT_PUBLIC_SUPABASE_URL", "")
+        or _CFG_URL
+        or ""
+    ).strip().rstrip("/")
     key = (
         os.getenv("SUPABASE_KEY", "")
         or os.getenv("SUPABASE_ANON_KEY", "")
+        or os.getenv("SUPABASE_PUBLISHABLE_KEY", "")
+        or os.getenv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "")
+        or os.getenv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "")
         or _CFG_KEY
         or ""
     ).strip()

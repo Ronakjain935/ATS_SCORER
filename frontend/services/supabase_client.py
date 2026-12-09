@@ -26,9 +26,22 @@ except Exception as exc:
     _IMPORT_ERROR = str(exc)
 
 DEFAULT_CLOUD_URL = "https://atsscorer-rqq4g8jbt84njfoqwpdgfx.streamlit.app"
+DEFAULT_SUPABASE_URL = "https://rukvjquzujuehnihaivi.supabase.co"
+DEFAULT_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_u-f-YLrNpvKML7-_pFF-aw_0aGtFWGG"
 
-SUPABASE_URL = os.getenv("SUPABASE_URL", "")
-SUPABASE_KEY = os.getenv("SUPABASE_KEY", os.getenv("SUPABASE_ANON_KEY", ""))
+SUPABASE_URL = (
+    os.getenv("SUPABASE_URL", "")
+    or os.getenv("NEXT_PUBLIC_SUPABASE_URL", "")
+    or DEFAULT_SUPABASE_URL
+)
+SUPABASE_KEY = (
+    os.getenv("SUPABASE_KEY", "")
+    or os.getenv("SUPABASE_ANON_KEY", "")
+    or os.getenv("SUPABASE_PUBLISHABLE_KEY", "")
+    or os.getenv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "")
+    or os.getenv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "")
+    or DEFAULT_SUPABASE_PUBLISHABLE_KEY
+)
 AUTH_REDIRECTED_URL = os.getenv("AUTH_REDIRECTED_URL", DEFAULT_CLOUD_URL)
 
 _client: Optional[Any] = None
@@ -38,14 +51,23 @@ _google_enabled: Optional[bool] = None
 
 
 def get_supabase_url() -> str:
-    return os.getenv("SUPABASE_URL", SUPABASE_URL).strip().rstrip("/")
+    return (
+        os.getenv("SUPABASE_URL", "")
+        or os.getenv("NEXT_PUBLIC_SUPABASE_URL", "")
+        or SUPABASE_URL
+        or DEFAULT_SUPABASE_URL
+    ).strip().rstrip("/")
 
 
 def get_supabase_key() -> str:
     return (
         os.getenv("SUPABASE_KEY", "")
         or os.getenv("SUPABASE_ANON_KEY", "")
+        or os.getenv("SUPABASE_PUBLISHABLE_KEY", "")
+        or os.getenv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "")
+        or os.getenv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "")
         or SUPABASE_KEY
+        or DEFAULT_SUPABASE_PUBLISHABLE_KEY
     ).strip()
 
 

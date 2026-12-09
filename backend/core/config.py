@@ -52,6 +52,20 @@ JD_SEMANTIC_WEIGHT=0.4
 GROQ_API_KEY = os.getenv('GROQ_API_KEY', '')
 HF_TOKEN = os.getenv('HF_TOKEN', '')
 
-SUPABASE_URL = os.getenv('SUPABASE_URL', '')
-SUPABASE_KEY = os.getenv('SUPABASE_KEY', os.getenv('SUPABASE_ANON_KEY', ''))
+DEFAULT_SUPABASE_URL = "https://rukvjquzujuehnihaivi.supabase.co"
+DEFAULT_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_u-f-YLrNpvKML7-_pFF-aw_0aGtFWGG"
+
+SUPABASE_URL = (
+    os.getenv('SUPABASE_URL', '')
+    or os.getenv('NEXT_PUBLIC_SUPABASE_URL', '')
+    or DEFAULT_SUPABASE_URL
+)
+SUPABASE_KEY = (
+    os.getenv('SUPABASE_KEY', '')
+    or os.getenv('SUPABASE_ANON_KEY', '')
+    or os.getenv('SUPABASE_PUBLISHABLE_KEY', '')
+    or os.getenv('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY', '')
+    or os.getenv('NEXT_PUBLIC_SUPABASE_ANON_KEY', '')
+    or DEFAULT_SUPABASE_PUBLISHABLE_KEY
+)
 SUPABASE_JWT_SECRET = os.getenv('SUPABASE_JWT_SECRET', '')
