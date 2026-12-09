@@ -85,6 +85,25 @@ def _render_auth_styles() -> None:
                 line-height: 1.6;
                 margin: 0;
             }
+            @media (max-width: 768px) {
+                .auth-hero {
+                    padding: 1.35rem 1rem;
+                    border-radius: 16px;
+                    margin-bottom: 1rem;
+                }
+                .auth-title {
+                    font-size: 1.48rem;
+                }
+                .auth-subtitle {
+                    font-size: 0.86rem;
+                }
+                .verify-card {
+                    padding: 1.1rem;
+                }
+                .verify-title {
+                    font-size: 1.1rem;
+                }
+            }
         </style>
         """,
         unsafe_allow_html=True,

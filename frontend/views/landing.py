@@ -144,6 +144,42 @@ def render():
             font-weight: 700;
             margin-bottom: 12px;
         }
+        @media (max-width: 768px) {
+            .hero-container {
+                padding: 1.75rem 1.1rem;
+                border-radius: 18px;
+                margin-bottom: 1.5rem;
+            }
+            .hero-badge {
+                font-size: 0.72rem;
+                padding: 5px 12px;
+            }
+            .hero-title {
+                font-size: 1.95rem;
+            }
+            .hero-subtitle {
+                font-size: 0.95rem;
+                margin-bottom: 1.25rem;
+            }
+            .stat-strip {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 0.85rem;
+                margin-top: 1.25rem;
+                padding-top: 1.25rem;
+            }
+            .stat-num {
+                font-size: 1.45rem;
+            }
+            .glass-card {
+                padding: 1.25rem;
+                margin-bottom: 0.5rem;
+            }
+            .comparison-box-fail,
+            .comparison-box-pass {
+                padding: 1.15rem;
+                margin-bottom: 0.5rem;
+            }
+        }
     </style>
     """, unsafe_allow_html=True)
 

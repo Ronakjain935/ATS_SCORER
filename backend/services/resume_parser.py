@@ -33,16 +33,38 @@ class FileValidationError(FileUploadError):
     pass
 
 
+def _is_docx_zip(file_data: bytes) -> bool:
+    """Return True if ZIP payload contains a WordprocessingML document."""
+    try:
+        import zipfile
+        with zipfile.ZipFile(io.BytesIO(file_data)) as zf:
+            names = zf.namelist()
+            return "word/document.xml" in names or any(n.startswith("word/") for n in names)
+    except Exception:
+        return False
+
+
 def _detect_file_type(file_data: bytes, filename: str) -> Optional[str]:
     """
-    Detect file format (pdf, docx, doc) using a combination of:
-    1. python-magic MIME detection (if available)
-    2. Magic bytes / header sniffing
+    Detect file format (pdf, docx, doc, txt) using:
+    1. Header magic bytes / ZIP structure sniffing (most reliable on mobile browsers)
+    2. python-magic MIME detection (if available)
     3. File extension from filename
     """
     ext = os.path.splitext(filename or '')[1].lower().lstrip('.')
 
-    # 1. Try python-magic if available
+    # 1. Header magic bytes sniffing (works even when mobile strips/changes extension or MIME)
+    if file_data.startswith(b'%PDF') or b'%PDF-' in file_data[:1024]:
+        return 'pdf'
+
+    if file_data.startswith(b'PK\x03\x04'):
+        if _is_docx_zip(file_data) or ext == 'docx':
+            return 'docx'
+
+    if file_data.startswith(b'\xd0\xcf\x11\xe0'):
+        return 'doc'
+
+    # 2. Try python-magic if available
     detected_mime = None
     if magic is not None:
         try:
@@ -53,22 +75,11 @@ def _detect_file_type(file_data: bytes, filename: str) -> Optional[str]:
     if detected_mime and detected_mime in SUPPORTED_MIME_TYPES:
         return SUPPORTED_MIME_TYPES[detected_mime]
 
-    # 2. Header magic bytes sniffing
-    # PDF starts with %PDF
-    if file_data.startswith(b'%PDF'):
-        return 'pdf'
-
-    # DOCX is a ZIP container starting with PK\x03\x04
-    if file_data.startswith(b'PK\x03\x04'):
-        if ext == 'docx' or not ext or detected_mime in ('application/zip', 'application/x-zip', 'application/octet-stream'):
-            return 'docx'
-
-    # Legacy DOC starts with OLE Compound Document signature \xd0\xcf\x11\xe0
-    if file_data.startswith(b'\xd0\xcf\x11\xe0'):
-        return 'doc'
+    if ext == 'txt' or (detected_mime and detected_mime.startswith('text/') and b'\x00' not in file_data[:4096]):
+        return 'txt'
 
     # 3. Fallback to extension check if matching supported types
-    if ext in ('pdf', 'docx', 'doc'):
+    if ext in ('pdf', 'docx', 'doc', 'txt'):
         return ext
 
     return None
@@ -91,7 +102,7 @@ def validate_file(file_data: bytes, filename: str) -> Tuple[bool, str, Optional[
     if not file_type:
         return False, (
             f"Unsupported file format for '{filename}'. "
-            "Please upload a valid PDF (.pdf) or Word document (.docx)."
+            "Please upload a valid PDF (.pdf), Word document (.docx), or plain text (.txt)."
         ), None
 
     if file_type == 'doc':
@@ -269,18 +280,30 @@ def extract_text_from_doc(file_data: bytes) -> str:
     )
 
 
+def extract_text_from_txt(file_data: bytes) -> str:
+    text = file_data.decode('utf-8', errors='ignore').strip()
+    if not text:
+        raise FileParsingError(
+            'The uploaded text resume is empty.',
+            user_message='The uploaded text resume is empty. Please paste or upload valid resume content.'
+        )
+    return text
+
+
 def extract_text(file_data: bytes, file_type: str) -> str:
     normalized_type = (file_type or '').strip().lower().lstrip('.')
     if normalized_type == 'pdf':
         return extract_text_from_pdf(file_data)
     elif normalized_type == 'docx':
         return extract_text_from_docx(file_data)
+    elif normalized_type == 'txt':
+        return extract_text_from_txt(file_data)
     elif normalized_type == 'doc':
         return extract_text_from_doc(file_data)
     else:
         raise FileValidationError(
-            f'Invalid file type: {file_type}. Supported types are: pdf and docx.',
-            user_message=f"Unsupported file format '{file_type}'. Please upload a PDF or DOCX file."
+            f'Invalid file type: {file_type}. Supported types are: pdf, docx, and txt.',
+            user_message=f"Unsupported file format '{file_type}'. Please upload a PDF, DOCX, or TXT file."
         )
 
 

@@ -1,8 +1,10 @@
+from types import SimpleNamespace
 from typing import Optional
 
 import requests
 import streamlit as st
 
+from backend.services.resume_parser import validate_file
 from frontend.services import api_client
 from frontend.components.dashboard import display_results_dashboard
 
@@ -64,7 +66,7 @@ def _summary_text(analysis: dict) -> str:
 
 
 def _render_upload_area(analysis_mode: str):
-    """Two-column upload widgets. Returns (resume_file, jd_file, jd_text)."""
+    """Responsive upload widgets. Returns (resume_file, jd_file, jd_text)."""
     left, right = st.columns(2)
 
     injected_resume = st.session_state.get("scorer_injected_resume")
@@ -77,14 +79,47 @@ def _render_upload_area(analysis_mode: str):
                 st.rerun()
             resume_file = injected_resume
         else:
-            resume_file = st.file_uploader(
-                "Choose your resume file",
-                type=["pdf", "doc", "docx"],
-                help="Supported: PDF, DOC, DOCX (max 5 MB)",
-                key="resume_upload",
+            resume_input_mode = st.radio(
+                "Resume input:",
+                ["Upload File (PDF / DOCX / TXT)", "Paste Resume Text"],
+                horizontal=True,
+                key="resume_input_mode",
             )
-            if resume_file:
-                st.success(f"✅ {resume_file.name} ({resume_file.size / 1024:.1f} KB)")
+            resume_file = None
+            if resume_input_mode == "Paste Resume Text":
+                pasted_resume = st.text_area(
+                    "Paste your resume text here:",
+                    height=200,
+                    placeholder="Paste your full resume content (great for mobile browsers)...",
+                    key="resume_pasted_text",
+                )
+                if pasted_resume and pasted_resume.strip():
+                    raw_bytes = pasted_resume.strip().encode("utf-8")
+                    resume_file = SimpleNamespace(
+                        name="pasted_resume.txt",
+                        type="text/plain",
+                        size=len(raw_bytes),
+                        getvalue=lambda b=raw_bytes: b,
+                    )
+                    st.success(f"✅ Captured pasted resume ({len(pasted_resume.strip())} chars)")
+            else:
+                # type=None prevents mobile file pickers (Android/iOS) from graying out
+                # PDF/DOCX files or dropping files sent with generic MIME types.
+                uploaded = st.file_uploader(
+                    "Tap to select PDF, DOCX, or TXT resume (max 5 MB)",
+                    type=None,
+                    help="Supported: PDF, DOCX, TXT (max 5 MB). Validated by file content.",
+                    key="resume_upload",
+                )
+                if uploaded is not None:
+                    file_bytes = uploaded.getvalue()
+                    is_valid, err_msg, detected_type = validate_file(file_bytes, uploaded.name or "resume")
+                    if not is_valid:
+                        st.error(err_msg)
+                    else:
+                        ext_label = (detected_type or "file").upper()
+                        st.success(f"✅ {uploaded.name} ({ext_label}, {len(file_bytes) / 1024:.1f} KB)")
+                        resume_file = uploaded
 
     jd_file: Optional[object] = None
     jd_text = ""
@@ -100,12 +135,15 @@ def _render_upload_area(analysis_mode: str):
             )
             if jd_method == "Upload .txt File":
                 jd_file = st.file_uploader(
-                    "Choose JD file (.txt only)",
-                    type=["txt"],
+                    "Choose JD file (.txt)",
+                    type=None,
                     key="jd_upload",
                 )
                 if jd_file:
-                    st.success(f"✅ {jd_file.name}")
+                    if not (jd_file.name or "").lower().endswith(".txt"):
+                        st.warning("Job description file should be a plain `.txt` file — or switch to Paste Text.")
+                    else:
+                        st.success(f"✅ {jd_file.name}")
             else:
                 jd_text = st.text_area(
                     "Paste job description text:",
@@ -164,11 +202,11 @@ def _render_export_buttons(analysis: dict) -> None:
 
 def render() -> None:
     st.markdown("""
-    <div style="margin-bottom: 1.75rem;">
-        <h1 style="font-family: 'Outfit', sans-serif; font-size: 2.6rem; font-weight: 800; background: linear-gradient(135deg, #1E1B4B 0%, #4F46E5 50%, #7C3AED 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 6px;">
+    <div style="margin-bottom: 1.5rem;">
+        <h1 style="font-family: 'Outfit', sans-serif; font-size: clamp(1.65rem, 4.5vw, 2.6rem); font-weight: 800; background: linear-gradient(135deg, #1E1B4B 0%, #4F46E5 50%, #7C3AED 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 6px;">
             🎯 ATS Resume Scorer & Analyzer
         </h1>
-        <p style="color: #64748B; font-size: 1.05rem;">
+        <p style="color: #64748B; font-size: clamp(0.92rem, 2.5vw, 1.05rem);">
             Audit your resume against real applicant tracking system standards: formatting, keyword density, semantic validation, and content impact.
         </p>
     </div>
