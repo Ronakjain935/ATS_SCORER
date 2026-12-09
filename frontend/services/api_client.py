@@ -17,9 +17,11 @@ def get_backend_url() -> str:
     url = os.getenv("BACKEND_URL", "").strip()
     if not url:
         try:
-            import streamlit as st
-            if hasattr(st, "secrets") and "BACKEND_URL" in st.secrets:
-                url = str(st.secrets["BACKEND_URL"]).strip()
+            from frontend.services.backend_manager import has_streamlit_secrets
+            if has_streamlit_secrets():
+                import streamlit as st
+                if "BACKEND_URL" in st.secrets:
+                    url = str(st.secrets["BACKEND_URL"]).strip()
         except Exception:
             pass
     return url.rstrip("/")

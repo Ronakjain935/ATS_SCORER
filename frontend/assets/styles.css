@@ -107,6 +107,19 @@ section[data-testid="stSidebar"] * {
     color: #F8FAFC;
 }
 
+section[data-testid="stSidebar"] input,
+section[data-testid="stSidebar"] textarea {
+    color: #0F172A !important;
+    -webkit-text-fill-color: #0F172A !important;
+    caret-color: #0F172A !important;
+}
+
+section[data-testid="stSidebar"] input::placeholder,
+section[data-testid="stSidebar"] textarea::placeholder {
+    color: #64748B !important;
+    -webkit-text-fill-color: #64748B !important;
+}
+
 section[data-testid="stSidebar"] .stMarkdown h2,
 section[data-testid="stSidebar"] .stMarkdown h3 {
     color: #FFFFFF !important;

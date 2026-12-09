@@ -5,7 +5,7 @@ from pathlib import Path
 # Put the repo root on sys.path so `from frontend.views import ...` resolves
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from frontend.services import api_client, backend_manager, supabase_client
+from frontend.services import backend_manager, supabase_client
 
 
 def load_css():
@@ -20,58 +20,119 @@ def load_css():
     return ''
 
 
+def _init_session_state() -> None:
+    defaults = [
+        ("access_token", None),
+        ("refresh_token", None),
+        ("user_id", None),       # Supabase auth user id (uuid); also used by api_client
+        ("user_email", None),
+        ("user_name", ""),
+        ("guest_mode", False),
+        ("pending_confirmation_email", None),
+        ("pending_otp_type", "signup"),
+        ("pending_password_reset", False),
+        ("unconfirmed_email", None),
+        ("auth_error", None),
+        ("auth_info", None),
+        ("current_view", "landing"),
+    ]
+    for key, default in defaults:
+        if key not in st.session_state:
+            st.session_state[key] = default
+
+
+def _handle_auth_callbacks() -> None:
+    """Process OAuth, email confirmation, magic link, or password-reset query params."""
+    if "error_description" in st.query_params or "error" in st.query_params:
+        err = st.query_params.get("error_description") or st.query_params.get("error")
+        st.query_params.clear()
+        st.session_state.auth_error = f"Authentication failed: {err}"
+        st.rerun()
+
+    if not st.session_state.access_token and "code" in st.query_params:
+        result = supabase_client.exchange_code_for_session(st.query_params["code"])
+        st.query_params.clear()
+        if "error" in result:
+            st.session_state.auth_error = f"Sign-in failed: {result['error']}"
+        else:
+            st.session_state.access_token = result.get("access_token")
+            st.session_state.refresh_token = result.get("refresh_token")
+            st.session_state.user_id = result.get("user_id")
+            st.session_state.user_email = result.get("email")
+            st.session_state.user_name = result.get("full_name", "")
+            st.session_state.guest_mode = False
+            st.session_state.pending_confirmation_email = None
+        st.rerun()
+
+    if not st.session_state.access_token and "token_hash" in st.query_params:
+        token_hash = st.query_params["token_hash"]
+        otp_type = st.query_params.get("type", "signup")
+        result = supabase_client.verify_token_hash(token_hash, otp_type=otp_type)
+        st.query_params.clear()
+        if "error" in result:
+            st.session_state.auth_error = f"Email verification failed: {result['error']}"
+        elif otp_type == "recovery" and result.get("access_token"):
+            st.session_state.pending_password_reset = True
+            st.session_state.recovery_access_token = result.get("access_token")
+            st.session_state.recovery_refresh_token = result.get("refresh_token")
+            st.session_state.user_id = result.get("user_id")
+            st.session_state.user_email = result.get("email")
+        elif result.get("verified_no_session"):
+            st.session_state.pending_confirmation_email = None
+            st.session_state.auth_info = "Email verified! Please sign in with your password."
+        else:
+            st.session_state.access_token = result.get("access_token")
+            st.session_state.refresh_token = result.get("refresh_token")
+            st.session_state.user_id = result.get("user_id")
+            st.session_state.user_email = result.get("email")
+            st.session_state.user_name = result.get("full_name", "")
+            st.session_state.guest_mode = False
+            st.session_state.pending_confirmation_email = None
+        st.rerun()
+
+
 def main():
+    # Sync secrets & .env before checking auth configuration
+    backend_manager.sync_secrets_to_env()
+    _init_session_state()
+
+    supabase_configured = supabase_client.is_configured()
+    is_authenticated = (
+        bool(st.session_state.access_token)
+        or (bool(st.session_state.guest_mode) and not supabase_configured)
+    ) and not bool(st.session_state.pending_password_reset)
+
     # Configure page
     try:
         st.set_page_config(
             page_title="ATS Resume Scorer",
             page_icon="🎯",
             layout="wide",
-            initial_sidebar_state="expanded"
+            initial_sidebar_state="expanded" if is_authenticated else "collapsed",
         )
     except Exception:
         pass
 
-    # Auth state. Populated by Supabase sign-in / sign-up / OAuth.
-    for key, default in [
-        ("access_token", None),
-        ("refresh_token", None),
-        ("user_id", None),       # Supabase auth user id (uuid); also used by api_client
-        ("user_email", None),
-        ("auth_error", None),
-        ("auth_info", None),
-        ("current_view", "landing"),
-    ]:
-        if key not in st.session_state:
-            st.session_state[key] = default
-
-    # If we just came back from Google OAuth, exchange auth code for session
-    if (
-        not st.session_state.access_token
-        and "code" in st.query_params
-    ):
-        result = supabase_client.exchange_code_for_session(st.query_params["code"])
-        st.query_params.clear()
-        if "error" in result:
-            st.session_state.auth_error = f"Google sign-in failed: {result['error']}"
-        else:
-            st.session_state.access_token  = result["access_token"]
-            st.session_state.refresh_token = result["refresh_token"]
-            st.session_state.user_id       = result["user_id"]
-            st.session_state.user_email    = result["email"]
-            st.rerun()
+    # Process any email verification / OAuth redirect params
+    _handle_auth_callbacks()
 
     # Apply CSS
     st.markdown(load_css(), unsafe_allow_html=True)
 
-    # Sync secrets to environment variables (for Streamlit Cloud deployments)
-    backend_manager.sync_secrets_to_env()
+    sidebar_slot = st.sidebar.empty()
+
+    # Auth Gate: always show Login / Sign Up / Email Verification page first
+    if not is_authenticated:
+        sidebar_slot.empty()
+        from frontend.views import auth
+        auth.render_auth_page()
+        return
 
     # Fast non-blocking engine status detection (<1ms)
     engine_status = backend_manager.get_engine_status()
 
-    # Sidebar
-    with st.sidebar:
+    # Sidebar (only shown after login)
+    with sidebar_slot.container():
         st.markdown("""
         <div style="padding: 6px 0 16px 0;">
             <div style="font-family: 'Outfit', sans-serif; font-size: 1.45rem; font-weight: 800; letter-spacing: -0.02em; color: #FFFFFF; display: flex; align-items: center; gap: 8px;">
@@ -104,7 +165,6 @@ def main():
             st.session_state.current_view = "history"
             st.rerun()
 
-
         st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
         st.markdown("<hr style='border-color: rgba(255,255,255,0.08); margin: 8px 0 16px 0;'>", unsafe_allow_html=True)
 
@@ -121,79 +181,32 @@ def main():
         st.markdown("<hr style='border-color: rgba(255,255,255,0.08); margin: 12px 0 16px 0;'>", unsafe_allow_html=True)
         st.markdown("### 👤 Account")
 
-        supabase_configured = bool(supabase_client.SUPABASE_URL and supabase_client.SUPABASE_KEY)
-
         if st.session_state.access_token:
-            st.caption(f"Signed in as **{st.session_state.user_email}**")
+            display_label = st.session_state.user_name or st.session_state.user_email
+            st.caption(f"Signed in as **{display_label}**")
+            if st.session_state.user_name and st.session_state.user_email:
+                st.caption(st.session_state.user_email)
             if st.button("Sign out", use_container_width=True, key="btn_sign_out"):
                 if supabase_configured:
                     supabase_client.sign_out()
-                for k in ("access_token", "refresh_token", "user_id", "user_email"):
-                    st.session_state[k] = None
+                for k in (
+                    "access_token",
+                    "refresh_token",
+                    "user_id",
+                    "user_email",
+                    "user_name",
+                    "guest_mode",
+                    "scorer_analysis",
+                    "scorer_pdf_bytes",
+                ):
+                    st.session_state[k] = "" if k == "user_name" else (False if k == "guest_mode" else None)
+                st.session_state.current_view = "landing"
                 st.rerun()
-        elif not supabase_configured:
-            st.caption("⚡ **Guest Mode Active**")
-            st.info("Full resume scoring, AI feedback, and PDF/Text downloads work locally without sign-in.")
-            with st.expander("☁️ Cloud Account Setup"):
-                st.caption(
-                    "To enable multi-device cloud history and Supabase auth, add "
-                    "`SUPABASE_URL` and `SUPABASE_KEY` to your `.env` file."
-                )
         else:
-            if st.session_state.auth_error:
-                st.error(st.session_state.auth_error)
-                st.session_state.auth_error = None
-            if st.session_state.auth_info:
-                st.info(st.session_state.auth_info)
-                st.session_state.auth_info = None
-
-            tab_in, tab_up = st.tabs(["Sign in", "Sign up"])
-
-            with tab_in:
-                with st.form("signin_form", clear_on_submit=False):
-                    email = st.text_input("Email", key="signin_email")
-                    password = st.text_input("Password", type="password", key="signin_pw")
-                    submitted = st.form_submit_button("Sign in", use_container_width=True)
-                if submitted:
-                    result = supabase_client.sign_in_with_password(email, password)
-                    if "error" in result:
-                        st.session_state.auth_error = result["error"]
-                    else:
-                        st.session_state.access_token  = result["access_token"]
-                        st.session_state.refresh_token = result["refresh_token"]
-                        st.session_state.user_id       = result["user_id"]
-                        st.session_state.user_email    = result["email"]
-                    st.rerun()
-
-            with tab_up:
-                with st.form("signup_form", clear_on_submit=False):
-                    email_up = st.text_input("Email", key="signup_email")
-                    password_up = st.text_input("Password (min 6 chars)", type="password", key="signup_pw")
-                    submitted_up = st.form_submit_button("Create account", use_container_width=True)
-                if submitted_up:
-                    result = supabase_client.sign_up_with_password(email_up, password_up)
-                    if "error" in result:
-                        st.session_state.auth_error = result["error"]
-                    elif result.get("pending_confirmation"):
-                        st.session_state.auth_info = (
-                            f"Check your inbox — confirmation email sent to {result['email']}."
-                        )
-                    else:
-                        st.session_state.access_token  = result["access_token"]
-                        st.session_state.refresh_token = result["refresh_token"]
-                        st.session_state.user_id       = result["user_id"]
-                        st.session_state.user_email    = result["email"]
-                    st.rerun()
-
-            oauth = supabase_client.google_oauth_url()
-            if "url" in oauth:
-                st.markdown("<div style='text-align:center; margin: 8px 0; color:#94a3b8;'>or</div>",
-                            unsafe_allow_html=True)
-                st.link_button(
-                    "Continue with Google",
-                    url=oauth["url"],
-                    use_container_width=True,
-                )
+            st.caption("⚡ **Local Guest Mode**")
+            if st.button("Back to Login Screen", use_container_width=True, key="btn_back_login"):
+                st.session_state.guest_mode = False
+                st.rerun()
 
     # Main content area - render based on current view
     cur_view = st.session_state.current_view
@@ -209,7 +222,6 @@ def main():
     elif cur_view == 'history':
         from frontend.views import history
         history.render()
-
     else:
         st.session_state.current_view = 'landing'
         from frontend.views import landing

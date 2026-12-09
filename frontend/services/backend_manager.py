@@ -13,22 +13,72 @@ _backend_process: Optional[subprocess.Popen] = None
 _startup_attempted_time: float = 0.0
 
 
-def sync_secrets_to_env() -> None:
+def has_streamlit_secrets() -> bool:
     """
-    Copies variables from streamlit.secrets into os.environ so that
-    backend services, Supabase, Groq, and API clients have access.
+    Returns True only if a Streamlit secrets file or non-empty secrets directory
+    exists (or secrets are already parsed), avoiding Streamlit's 'No secrets found'
+    UI warning when running locally without secrets.toml.
     """
     try:
         import streamlit as st
-        if hasattr(st, "secrets"):
-            for key, val in st.secrets.items():
-                if isinstance(val, (str, int, float, bool)):
-                    if key not in os.environ:
-                        os.environ[key] = str(val)
-                elif isinstance(val, dict):
-                    for sub_k, sub_v in val.items():
-                        if isinstance(sub_v, (str, int, float, bool)) and sub_k not in os.environ:
-                            os.environ[sub_k] = str(sub_v)
+
+        secrets_obj = getattr(st, "secrets", None)
+        if secrets_obj is None:
+            return False
+        if getattr(secrets_obj, "_secrets", None) is not None:
+            return True
+
+        try:
+            paths = st.get_option("secrets.files") or []
+        except Exception:
+            paths = [
+                str(Path.home() / ".streamlit" / "secrets.toml"),
+                str(Path.cwd() / ".streamlit" / "secrets.toml"),
+            ]
+
+        for p in paths:
+            path_obj = Path(str(p))
+            if path_obj.is_file():
+                return True
+            if path_obj.is_dir():
+                try:
+                    if any(path_obj.iterdir()):
+                        return True
+                except OSError:
+                    pass
+    except Exception:
+        pass
+    return False
+
+
+def sync_secrets_to_env() -> None:
+    """
+    Loads local .env (if present) and copies variables from streamlit.secrets
+    into os.environ so backend services, Supabase, Groq, and API clients have access.
+    """
+    try:
+        from dotenv import load_dotenv
+
+        root_dir = Path(__file__).resolve().parent.parent.parent
+        load_dotenv(root_dir / ".env")
+        load_dotenv(root_dir / "backend" / ".env")
+    except Exception:
+        pass
+
+    if not has_streamlit_secrets():
+        return
+
+    try:
+        import streamlit as st
+
+        for key, val in st.secrets.items():
+            if isinstance(val, (str, int, float, bool)):
+                if key not in os.environ:
+                    os.environ[key] = str(val)
+            elif isinstance(val, dict):
+                for sub_k, sub_v in val.items():
+                    if isinstance(sub_v, (str, int, float, bool)) and sub_k not in os.environ:
+                        os.environ[sub_k] = str(sub_v)
     except Exception:
         pass
 
