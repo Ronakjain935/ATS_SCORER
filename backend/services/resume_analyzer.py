@@ -1,8 +1,11 @@
-import spacy
 from typing import Any, Dict, List, Optional
 try:
+    import spacy
+except Exception:
+    spacy = None
+try:
     from sentence_transformers import SentenceTransformer
-except ImportError:
+except Exception:
     SentenceTransformer = Any
 from backend.models.schemas import IssueDetail
 from backend.services.groq_parser import parse_resume, parse_job_description
@@ -14,8 +17,8 @@ from backend.services.job_matcher import match_candidate_to_jobs, analyze_candid
 
 def analyze_full_resume(
     resume_text: str,
-    nlp: spacy.Language,
-    embedder: SentenceTransformer,
+    nlp: Optional[Any],
+    embedder: Any,
     job_description: Optional[str] = None,
 ) -> Dict:
     import logging

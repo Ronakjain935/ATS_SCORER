@@ -1,10 +1,13 @@
 import re
-import spacy
 import numpy as np
 from typing import Any, Dict, List, Optional, Tuple
 try:
+    import spacy
+except Exception:
+    spacy = None
+try:
     from sentence_transformers import SentenceTransformer
-except ImportError:
+except Exception:
     SentenceTransformer = Any
 
 from backend.utils.file_utils import log_warning
@@ -26,14 +29,15 @@ def _tier_score(n: float, tiers:list)-> float:
     return 0.0
 
 #Location/privacy detection
-def detect_location_info(text: str, nlp: spacy.Language) -> Dict:
+def detect_location_info(text: str, nlp: Optional[Any] = None) -> Dict:
     locations = []
 
     #method01: spacy NER
-    doc = nlp(text)
-    for ent in doc.ents:
-        if ent.label_ in ['GPE', 'LOC']:
-            locations.append({'text': ent.text, 'type': ent.label_.lower(), 'start': ent.start_char})
+    if nlp is not None:
+        doc = nlp(text)
+        for ent in doc.ents:
+            if ent.label_ in ['GPE', 'LOC']:
+                locations.append({'text': ent.text, 'type': ent.label_.lower(), 'start': ent.start_char})
 
     #moetod02: street address regx
     for match in re.finditer(STREET_ADDRESS_PATTERN, text, re.IGNORECASE):

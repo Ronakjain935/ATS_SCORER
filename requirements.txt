@@ -20,10 +20,12 @@ python-multipart>=0.0.9      # required by FastAPI for File/Form uploads
 python-dotenv>=1.0
 
 # ── Backend: NLP / ML ──
-spacy>=3.7,<4.0
+spacy>=3.7.2,<3.8; python_version < '3.13'
+spacy>=3.8,<4.0; python_version >= '3.13'
 https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.7.1/en_core_web_sm-3.7.1-py3-none-any.whl
 sentence-transformers>=2.5
-numpy>=1.26
+numpy>=1.26.4,<2.0; python_version < '3.13'
+numpy>=2.0; python_version >= '3.13'
 rapidfuzz>=3.6
 
 # ── Backend: file parsing ──

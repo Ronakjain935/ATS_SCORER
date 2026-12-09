@@ -24,7 +24,6 @@ def get_cached_models():
     Lazy-loads NLP and embedder models once and caches them in Streamlit's process.
     Never called at app open time - only called on first analysis run.
     """
-    import spacy
     from backend.core.config import (
         SPACY_MODEL_PRIMARY,
         SPACY_MODEL_SECONDARY,
@@ -32,18 +31,24 @@ def get_cached_models():
     )
 
     logger.info("Initializing embedded NLP engine...")
+    nlp = None
     try:
-        nlp = spacy.load(SPACY_MODEL_PRIMARY)
-        logger.info(f"Loaded primary spaCy: {SPACY_MODEL_PRIMARY}")
-    except Exception:
+        import spacy
         try:
-            nlp = spacy.load(SPACY_MODEL_SECONDARY)
-            logger.info(f"Loaded secondary spaCy: {SPACY_MODEL_SECONDARY}")
+            nlp = spacy.load(SPACY_MODEL_PRIMARY)
+            logger.info(f"Loaded primary spaCy: {SPACY_MODEL_PRIMARY}")
         except Exception:
-            nlp = spacy.blank("en")
-            if "sentencizer" not in nlp.pipe_names:
-                nlp.add_pipe("sentencizer")
-            logger.info("Loaded spacy.blank('en') fallback")
+            try:
+                nlp = spacy.load(SPACY_MODEL_SECONDARY)
+                logger.info(f"Loaded secondary spaCy: {SPACY_MODEL_SECONDARY}")
+            except Exception:
+                nlp = spacy.blank("en")
+                if "sentencizer" not in nlp.pipe_names:
+                    nlp.add_pipe("sentencizer")
+                logger.info("Loaded spacy.blank('en') fallback")
+    except Exception as exc:
+        logger.warning(f"spaCy unavailable ({exc}) - continuing with regex/token fallback")
+        nlp = None
 
     logger.info("Initializing embedded semantic embedder...")
     try:

@@ -2,10 +2,13 @@ import re
 import logging
 from typing import List, Dict, Optional, Tuple, Any, Set, Union
 import numpy as np
-import spacy
+try:
+    import spacy
+except Exception:
+    spacy = None
 try:
     from sentence_transformers import SentenceTransformer
-except ImportError:
+except Exception:
     SentenceTransformer = Any
 from rapidfuzz import fuzz
 
