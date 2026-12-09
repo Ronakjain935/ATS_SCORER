@@ -20,6 +20,13 @@ def _clean(text: str) -> str:
         text = text.lstrip(prefix)
     return text.strip()
 
+def _extract_bearer(request: Request) -> Optional[str]:
+    auth_header = request.headers.get("authorization", "")
+    if auth_header.lower().startswith("bearer "):
+        return auth_header[7:].strip() or None
+    return None
+
+
 @router.post('/analyze-resume', response_model=AnalysisResponse)
 async def analyze_resume(
     request: Request,
@@ -117,7 +124,7 @@ async def analyze_resume(
 
     try:
         from backend.database.supabase_db import save_analysis
-        await save_analysis(user_id, filename, result)
+        await save_analysis(user_id, filename, response.model_dump(), access_token=_extract_bearer(request))
     except Exception as exc:
         logger.warning(f'History save failed (non-blocking): {exc}')
 
@@ -133,11 +140,11 @@ async def health_check(request: Request):
     }
 
 @router.get('/history')
-async def get_history(user_id: str = Depends(get_current_user)):
+async def get_history(request: Request, user_id: str = Depends(get_current_user)):
     """Return the signed-in user's past analyses (identity comes from the JWT)."""
     from backend.database.supabase_db import get_user_history
     try:
-        return await get_user_history(user_id)
+        return await get_user_history(user_id, access_token=_extract_bearer(request))
     except Exception as exc:
         logger.error(f'History fetch failed: {exc}')
         raise HTTPException(status_code=500, detail=f'Could not load history: {exc}')
@@ -146,12 +153,13 @@ async def get_history(user_id: str = Depends(get_current_user)):
 @router.delete('/history/{analysis_id}')
 async def delete_history_entry(
     analysis_id: str,
+    request: Request,
     user_id: str = Depends(get_current_user),
 ):
     """Delete one analysis from the signed-in user's history."""
     from backend.database.supabase_db import delete_analysis
     try:
-        success = await delete_analysis(analysis_id, user_id)
+        success = await delete_analysis(analysis_id, user_id, access_token=_extract_bearer(request))
         if not success:
             raise HTTPException(status_code=404, detail='Analysis not found or not owned by this user.')
         return {'status': 'deleted', 'id': analysis_id}
@@ -190,6 +198,7 @@ async def generate_pdf(
 @router.get('/history/{analysis_id}/pdf')
 async def generate_history_pdf(
     analysis_id: str,
+    request: Request,
     user_id: str = Depends(get_current_user),
 ):
     from backend.database.supabase_db import get_user_history
@@ -197,7 +206,7 @@ async def generate_history_pdf(
     from backend.services.pdf_export import generate_combined_pdf
     from fastapi.responses import Response
 
-    history = await get_user_history(user_id)
+    history = await get_user_history(user_id, access_token=_extract_bearer(request))
     analysis_data = next((item["analysis_result"] for item in history if item["id"] == analysis_id), None)
 
     if not analysis_data:

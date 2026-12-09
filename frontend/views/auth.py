@@ -18,6 +18,12 @@ def _apply_session(result: Dict) -> None:
     st.session_state.pending_confirmation_email = None
     st.session_state.pending_otp_type = "signup"
     st.session_state.unconfirmed_email = None
+    supabase_client.sync_user_profile(
+        user_id=st.session_state.user_id,
+        email=st.session_state.user_email,
+        full_name=st.session_state.user_name,
+        access_token=st.session_state.access_token,
+    )
 
 
 def _render_auth_styles() -> None:

@@ -115,10 +115,10 @@ def _session_payload(res: Any, fallback_email: Optional[str] = None) -> Dict[str
     session = getattr(res, "session", None)
     user_meta = getattr(user, "user_metadata", None) or {}
     return {
-        "access_token": session.access_token,
-        "refresh_token": session.refresh_token,
-        "user_id": user.id if user else None,
-        "email": (user.email if user and user.email else fallback_email),
+        "access_token": getattr(session, "access_token", None),
+        "refresh_token": getattr(session, "refresh_token", None),
+        "user_id": getattr(user, "id", None),
+        "email": getattr(user, "email", None) or fallback_email,
         "full_name": user_meta.get("full_name", "") if isinstance(user_meta, dict) else "",
     }
 
@@ -537,3 +537,36 @@ def google_oauth_url() -> Dict[str, Any]:
 
     query = urlencode({"provider": "google", "redirect_to": redirect_to})
     return {"url": f"{get_supabase_url()}/auth/v1/authorize?{query}"}
+
+
+def sync_user_profile(
+    user_id: Optional[str],
+    email: Optional[str],
+    full_name: str = "",
+    access_token: Optional[str] = None,
+) -> None:
+    """Non-blocking upsert of user profile into public.user_profiles."""
+    if not user_id or not access_token or not is_configured():
+        return
+    url = get_supabase_url()
+    key = get_supabase_key()
+    payload: Dict[str, Any] = {"id": user_id}
+    if email:
+        payload["email"] = email
+    if full_name:
+        payload["full_name"] = full_name
+    try:
+        requests.post(
+            f"{url}/rest/v1/user_profiles",
+            params={"on_conflict": "id"},
+            headers={
+                "apikey": key,
+                "Authorization": f"Bearer {access_token}",
+                "Content-Type": "application/json",
+                "Prefer": "resolution=merge-duplicates,return=minimal",
+            },
+            json=payload,
+            timeout=4.0,
+        )
+    except Exception:
+        pass

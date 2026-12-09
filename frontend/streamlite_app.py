@@ -55,13 +55,8 @@ def _handle_auth_callbacks() -> None:
         if "error" in result:
             st.session_state.auth_error = f"Sign-in failed: {result['error']}"
         else:
-            st.session_state.access_token = result.get("access_token")
-            st.session_state.refresh_token = result.get("refresh_token")
-            st.session_state.user_id = result.get("user_id")
-            st.session_state.user_email = result.get("email")
-            st.session_state.user_name = result.get("full_name", "")
-            st.session_state.guest_mode = False
-            st.session_state.pending_confirmation_email = None
+            from frontend.views.auth import _apply_session
+            _apply_session(result)
         st.rerun()
 
     if not st.session_state.access_token and "token_hash" in st.query_params:
@@ -81,13 +76,8 @@ def _handle_auth_callbacks() -> None:
             st.session_state.pending_confirmation_email = None
             st.session_state.auth_info = "Email verified! Please sign in with your password."
         else:
-            st.session_state.access_token = result.get("access_token")
-            st.session_state.refresh_token = result.get("refresh_token")
-            st.session_state.user_id = result.get("user_id")
-            st.session_state.user_email = result.get("email")
-            st.session_state.user_name = result.get("full_name", "")
-            st.session_state.guest_mode = False
-            st.session_state.pending_confirmation_email = None
+            from frontend.views.auth import _apply_session
+            _apply_session(result)
         st.rerun()
 
 

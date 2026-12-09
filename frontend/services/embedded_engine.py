@@ -163,7 +163,10 @@ def analyze_resume_embedded(
     if user_id:
         try:
             from backend.database.supabase_db import save_analysis
-            _run_async(save_analysis(user_id, filename, result), timeout=5.0)
+            _run_async(
+                save_analysis(user_id, filename, response_dict, access_token=access_token),
+                timeout=8.0,
+            )
         except Exception as exc:
             logger.warning(f"History save skipped: {exc}")
 
@@ -179,26 +182,37 @@ def generate_pdf_embedded(analysis: Dict[str, Any]) -> bytes:
     return generate_combined_pdf(html_docs)
 
 
-def get_history_embedded(user_id: str) -> List[Dict[str, Any]]:
+def get_history_embedded(user_id: str, access_token: Optional[str] = None) -> List[Dict[str, Any]]:
     """Retrieves analysis history from Supabase in-process."""
     from backend.database.supabase_db import get_user_history
-    return _run_async(get_user_history(user_id), timeout=8.0) or []
+    return _run_async(get_user_history(user_id, access_token=access_token), timeout=8.0) or []
 
 
-def delete_history_embedded(analysis_id: str, user_id: str) -> Dict[str, Any]:
+def delete_history_embedded(
+    analysis_id: str,
+    user_id: str,
+    access_token: Optional[str] = None,
+) -> Dict[str, Any]:
     """Deletes an analysis record from Supabase in-process."""
     from backend.database.supabase_db import delete_analysis
-    success = _run_async(delete_analysis(analysis_id, user_id), timeout=8.0)
+    success = _run_async(
+        delete_analysis(analysis_id, user_id, access_token=access_token),
+        timeout=8.0,
+    )
     return {"status": "deleted" if success else "failed", "id": analysis_id}
 
 
-def get_history_pdf_embedded(analysis_id: str, user_id: str) -> bytes:
+def get_history_pdf_embedded(
+    analysis_id: str,
+    user_id: str,
+    access_token: Optional[str] = None,
+) -> bytes:
     """Generates historical analysis PDF in-process."""
     from backend.database.supabase_db import get_user_history
     from backend.services.report_generator import generate_html_reports
     from backend.services.pdf_export import generate_combined_pdf
 
-    history = _run_async(get_user_history(user_id), timeout=8.0) or []
+    history = _run_async(get_user_history(user_id, access_token=access_token), timeout=8.0) or []
     analysis_data = next((item["analysis_result"] for item in history if item.get("id") == analysis_id), None)
     if not analysis_data:
         raise ValueError("Analysis record not found")

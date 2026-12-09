@@ -157,7 +157,7 @@ def get_history(access_token: str) -> List[Dict[str, Any]]:
     if not user_id:
         return []
     from frontend.services.embedded_engine import get_history_embedded
-    return get_history_embedded(user_id)
+    return get_history_embedded(user_id, access_token=access_token)
 
 
 def delete_history_entry(analysis_id: str, access_token: str) -> Dict[str, Any]:
@@ -177,7 +177,7 @@ def delete_history_entry(analysis_id: str, access_token: str) -> Dict[str, Any]:
     if not user_id:
         return {"status": "error", "message": "User not authenticated"}
     from frontend.services.embedded_engine import delete_history_embedded
-    return delete_history_embedded(analysis_id, user_id)
+    return delete_history_embedded(analysis_id, user_id, access_token=access_token)
 
 
 def get_history_pdf(analysis_id: str, access_token: str) -> bytes:
@@ -197,7 +197,7 @@ def get_history_pdf(analysis_id: str, access_token: str) -> bytes:
     if not user_id:
         raise ValueError("User not authenticated")
     from frontend.services.embedded_engine import get_history_pdf_embedded
-    return get_history_pdf_embedded(analysis_id, user_id)
+    return get_history_pdf_embedded(analysis_id, user_id, access_token=access_token)
 
 
 def check_health(timeout: float = 0.5) -> Dict[str, Any]:
