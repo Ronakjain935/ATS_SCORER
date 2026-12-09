@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    body {
+      background: transparent;
+      color: #0F172A;
+      overflow: hidden;
+    }
+    .uploader-wrap {
+      position: relative;
+      background: #FFFFFF;
+      border: 2px dashed #CBD5E1;
+      border-radius: 16px;
+      padding: 18px 16px;
+      text-align: center;
+      transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .uploader-wrap.dragover {
+      border-color: #4F46E5;
+      background: rgba(99, 102, 241, 0.05);
+      box-shadow: 0 6px 20px rgba(99, 102, 241, 0.14);
+    }
+    .uploader-wrap.has-file {
+      border-style: solid;
+      border-color: #10B981;
+      background: #F0FDF4;
+    }
+    .drop-area {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .icon {
+      font-size: 1.9rem;
+      line-height: 1;
+    }
+    .title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: #0F172A;
+    }
+    .hint {
+      font-size: 0.8rem;
+      color: #64748B;
+      line-height: 1.4;
+    }
+    .pick-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 6px;
+      padding: 11px 22px;
+      min-height: 44px;
+      width: 100%;
+      max-width: 280px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #4F46E5 0%, #6366F1 100%);
+      color: #FFFFFF;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+      overflow: hidden;
+    }
+    .pick-btn:active {
+      transform: scale(0.99);
+    }
+    /* Native overlay input ensures 100% compatibility on iOS Safari, Android Chrome, and WebViews */
+    input[type="file"].native-input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+      font-size: 100px;
+    }
+    .file-card {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+    }
+    .file-card.visible {
+      display: flex;
+    }
+    .file-meta {
+      min-width: 0;
+      flex: 1;
+    }
+    .file-name {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #065F46;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .file-size {
+      font-size: 0.78rem;
+      color: #047857;
+      margin-top: 2px;
+    }
+    .clear-btn {
+      flex-shrink: 0;
+      border: 1px solid #BBF7D0;
+      background: #FFFFFF;
+      color: #DC2626;
+      border-radius: 10px;
+      padding: 8px 12px;
+      min-height: 38px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .status-msg {
+      display: none;
+      margin-top: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 8px 10px;
+      border-radius: 8px;
+      text-align: left;
+    }
+    .status-msg.error {
+      display: block;
+      background: #FEF2F2;
+      color: #B91C1C;
+      border: 1px solid #FECACA;
+    }
+    .status-msg.info {
+      display: block;
+      background: #EEF2FF;
+      color: #3730A3;
+      border: 1px solid #C7D2FE;
+    }
+  </style>
+</head>
+<body>
+  <div id="wrap" class="uploader-wrap">
+    <div id="dropArea" class="drop-area">
+      <div class="icon">📄</div>
+      <div id="titleText" class="title">Tap to select your resume</div>
+      <div id="hintText" class="hint">PDF, DOCX, or TXT (max 5 MB)</div>
+      <label class="pick-btn" for="fileInput">
+        <span>📁 Choose File</span>
+        <input id="fileInput" class="native-input" type="file" />
+      </label>
+    </div>
+
+    <div id="fileCard" class="file-card">
+      <div class="file-meta">
+        <div id="fileName" class="file-name"></div>
+        <div id="fileSize" class="file-size"></div>
+      </div>
+      <button id="clearBtn" class="clear-btn" type="button">✕ Remove</button>
+    </div>
+
+    <div id="statusMsg" class="status-msg"></div>
+  </div>
+
+  <script>
+    (function () {
+      const wrap = document.getElementById("wrap");
+      const dropArea = document.getElementById("dropArea");
+      const fileInput = document.getElementById("fileInput");
+      const titleText = document.getElementById("titleText");
+      const hintText = document.getElementById("hintText");
+      const fileCard = document.getElementById("fileCard");
+      const fileNameEl = document.getElementById("fileName");
+      const fileSizeEl = document.getElementById("fileSize");
+      const clearBtn = document.getElementById("clearBtn");
+      const statusMsg = document.getElementById("statusMsg");
+
+      let maxBytes = 5 * 1024 * 1024;
+      let isBusy = false;
+
+      function sendMessage(type, payload) {
+        window.parent.postMessage(
+          Object.assign({ isStreamlitMessage: true, type: type }, payload || {}),
+          "*"
+        );
+      }
+
+      function setHeight() {
+        const h = Math.max(document.body.scrollHeight, wrap.offsetHeight) + 6;
+        sendMessage("streamlit:setFrameHeight", { height: h });
+      }
+
+      function setValue(val) {
+        sendMessage("streamlit:setComponentValue", {
+          value: val,
+          dataType: "json"
+        });
+      }
+
+      function showStatus(text, kind) {
+        statusMsg.textContent = text;
+        statusMsg.className = "status-msg " + kind;
+        setHeight();
+      }
+
+      function clearStatus() {
+        statusMsg.textContent = "";
+        statusMsg.className = "status-msg";
+        setHeight();
+      }
+
+      function showSelected(name, size) {
+        dropArea.style.display = "none";
+        wrap.classList.add("has-file");
+        fileCard.classList.add("visible");
+        fileNameEl.textContent = "✅ " + name;
+        fileSizeEl.textContent = (size / 1024).toFixed(1) + " KB • Ready";
+        setHeight();
+      }
+
+      function resetView(notifyParent) {
+        fileInput.value = "";
+        dropArea.style.display = "flex";
+        wrap.classList.remove("has-file");
+        fileCard.classList.remove("visible");
+        clearStatus();
+        if (notifyParent) {
+          setValue({ cleared: true, uid: Date.now() });
+        }
+        setHeight();
+      }
+
+      function arrayBufferToBase64(buffer) {
+        const bytes = new Uint8Array(buffer);
+        const chunkSize = 0x8000;
+        const parts = [];
+        for (let i = 0; i < bytes.length; i += chunkSize) {
+          const sub = bytes.subarray(i, i + chunkSize);
+          parts.push(String.fromCharCode.apply(null, sub));
+        }
+        return btoa(parts.join(""));
+      }
+
+      function readFileViaReader(file) {
+        return new Promise(function (resolve, reject) {
+          const reader = new FileReader();
+          reader.onload = function () {
+            const result = String(reader.result || "");
+            const commaIdx = result.indexOf(",");
+            if (commaIdx === -1) {
+              reject(new Error("Could not decode file contents."));
+              return;
+            }
+            resolve(result.slice(commaIdx + 1));
+          };
+          reader.onerror = function () {
+            reject(reader.error || new Error("Failed to read file from device."));
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function handleFile(file) {
+        if (!file || isBusy) return;
+        isBusy = true;
+        clearStatus();
+
+        if (file.size === 0) {
+          isBusy = false;
+          showStatus("Selected file is empty (0 bytes). Please choose another file.", "error");
+          return;
+        }
+        if (file.size > maxBytes) {
+          const mb = (file.size / (1024 * 1024)).toFixed(2);
+          isBusy = false;
+          showStatus("File size (" + mb + " MB) exceeds the limit.", "error");
+          return;
+        }
+
+        showStatus("Capturing file...", "info");
+        try {
+          let b64 = "";
+          if (typeof file.arrayBuffer === "function") {
+            const buf = await file.arrayBuffer();
+            b64 = arrayBufferToBase64(buf);
+          } else {
+            b64 = await readFileViaReader(file);
+          }
+          clearStatus();
+          const fileName = file.name || "resume.pdf";
+          showSelected(fileName, file.size);
+          setValue({
+            name: fileName,
+            type: file.type || "application/octet-stream",
+            size: file.size,
+            data_b64: b64,
+            uid: Date.now()
+          });
+        } catch (err) {
+          try {
+            const b64Fallback = await readFileViaReader(file);
+            clearStatus();
+            const fileName = file.name || "resume.pdf";
+            showSelected(fileName, file.size);
+            setValue({
+              name: fileName,
+              type: file.type || "application/octet-stream",
+              size: file.size,
+              data_b64: b64Fallback,
+              uid: Date.now()
+            });
+          } catch (err2) {
+            showStatus(
+              "Could not read file from your device storage. Try saving the file to Downloads or use Paste Resume Text.",
+              "error"
+            );
+          }
+        } finally {
+          isBusy = false;
+        }
+      }
+
+      fileInput.addEventListener("change", function (e) {
+        const files = e.target && e.target.files;
+        if (files && files.length > 0) {
+          handleFile(files[0]);
+        }
+      });
+
+      clearBtn.addEventListener("click", function () {
+        resetView(true);
+      });
+
+      wrap.addEventListener("dragover", function (e) {
+        e.preventDefault();
+        wrap.classList.add("dragover");
+      });
+      wrap.addEventListener("dragleave", function () {
+        wrap.classList.remove("dragover");
+      });
+      wrap.addEventListener("drop", function (e) {
+        e.preventDefault();
+        wrap.classList.remove("dragover");
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+          handleFile(e.dataTransfer.files[0]);
+        }
+      });
+
+      window.addEventListener("message", function (event) {
+        const data = event.data;
+        if (!data || data.type !== "streamlit:render") return;
+        const args = data.args || {};
+        if (args.title) titleText.textContent = args.title;
+        if (args.hint) hintText.textContent = args.hint;
+        if (args.max_bytes) maxBytes = Number(args.max_bytes);
+        if (args.selected_name && args.selected_size) {
+          showSelected(args.selected_name, Number(args.selected_size));
+        }
+        setHeight();
+      });
+
+      sendMessage("streamlit:componentReady", { apiVersion: 1 });
+      setTimeout(setHeight, 50);
+    })();
+  </script>
+</body>
+</html>

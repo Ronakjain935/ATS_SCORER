@@ -4,9 +4,9 @@ from typing import Optional
 import requests
 import streamlit as st
 
-from backend.services.resume_parser import validate_file
 from frontend.services import api_client
 from frontend.components.dashboard import display_results_dashboard
+from frontend.components.mobile_uploader import mobile_file_uploader
 
 
 def _read_jd(jd_file, jd_text: str) -> str:
@@ -103,15 +103,14 @@ def _render_upload_area(analysis_mode: str):
                     )
                     st.success(f"✅ Captured pasted resume ({len(pasted_resume.strip())} chars)")
             else:
-                # type=None prevents mobile file pickers (Android/iOS) from graying out
-                # PDF/DOCX files or dropping files sent with generic MIME types.
-                uploaded = st.file_uploader(
-                    "Tap to select PDF, DOCX, or TXT resume (max 5 MB)",
-                    type=None,
-                    help="Supported: PDF, DOCX, TXT (max 5 MB). Validated by file content.",
-                    key="resume_upload",
+                uploaded = mobile_file_uploader(
+                    title="Tap to select your resume",
+                    hint="PDF, DOCX, or TXT (max 5 MB)",
+                    max_bytes=5 * 1024 * 1024,
+                    key="resume_upload_mobile",
                 )
                 if uploaded is not None:
+                    from backend.services.resume_parser import validate_file
                     file_bytes = uploaded.getvalue()
                     is_valid, err_msg, detected_type = validate_file(file_bytes, uploaded.name or "resume")
                     if not is_valid:
@@ -134,10 +133,11 @@ def _render_upload_area(analysis_mode: str):
                 key="jd_input_method",
             )
             if jd_method == "Upload .txt File":
-                jd_file = st.file_uploader(
-                    "Choose JD file (.txt)",
-                    type=None,
-                    key="jd_upload",
+                jd_file = mobile_file_uploader(
+                    title="Tap to select Job Description (.txt)",
+                    hint="Plain text .txt file (max 1 MB)",
+                    max_bytes=1 * 1024 * 1024,
+                    key="jd_upload_mobile",
                 )
                 if jd_file:
                     if not (jd_file.name or "").lower().endswith(".txt"):
